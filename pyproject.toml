@@ -1,0 +1,34 @@
+[project]
+name = "contoso-exec-suite"
+version = "1.0.0"
+description = "Executive, finance and ops reporting on Microsoft Fabric: Lakehouse notebooks, Power BI semantic model (TMDL), embedding, text-to-SQL"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+lake = ["pyspark>=4.1,<=4.3.0", "delta-spark>=4.5"]
+app = ["fastapi>=0.168", "uvicorn[standard]>=0.57", "duckdb>=2.0", "sqlglot>=30.40", "msal>=1.40", "httpx>=0.29", "anthropic>=2.21"]
+deploy = ["fabric-cicd>=1.6"]
+dev = ["pytest>=9.2", "ruff>=0.15", "respx>=0.23", "jsonschema>=4.25", "py7zr>=1.1"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contoso_lake", "src/exec_app"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "S608"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+"scripts/generate_diagrams.py" = ["E501", "E741", "E702"]
+
+[tool.pytest.ini_options]
+markers = ["spark: needs Java + PySpark (CI installs them)"]
