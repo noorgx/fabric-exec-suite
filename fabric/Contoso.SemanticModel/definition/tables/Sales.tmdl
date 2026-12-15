@@ -1,0 +1,195 @@
+/// Order lines. All measures live here. Incremental refresh keeps 5 years and refreshes the last 10 days.
+table Sales
+
+	/// Net sales in USD (quantity x net price).
+	measure 'Sales Amount' = SUM ( Sales[SalesAmount] )
+		formatString: \$#,0
+		displayFolder: Sales
+
+	/// Cost of goods sold in USD.
+	measure 'Cost Amount' = SUM ( Sales[CostAmount] )
+		formatString: \$#,0
+		displayFolder: Finance
+
+	/// Gross margin.
+	measure 'Margin' = [Sales Amount] - [Cost Amount]
+		formatString: \$#,0
+		displayFolder: Finance
+
+	/// Gross margin over net sales.
+	measure 'Margin %' = DIVIDE ( [Margin], [Sales Amount] )
+		formatString: #,0.0%;-#,0.0%;#,0.0%
+		displayFolder: Finance
+
+	/// Discount over gross sales.
+	measure 'Discount %' = DIVIDE ( SUM ( Sales[DiscountAmount] ), [Sales Amount] + SUM ( Sales[DiscountAmount] ) )
+		formatString: #,0.0%;-#,0.0%;#,0.0%
+		displayFolder: Sales
+
+	/// Distinct orders.
+	measure 'Orders' = DISTINCTCOUNT ( Sales[OrderKey] )
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Units sold.
+	measure 'Units' = SUM ( Sales[Quantity] )
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Net sales per order.
+	measure 'Avg Order Value' = DIVIDE ( [Sales Amount], [Orders] )
+		formatString: \$#,0.00
+		displayFolder: Sales
+
+	/// Distinct buying customers.
+	measure 'Customers' = DISTINCTCOUNT ( Sales[CustomerKey] )
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Same period last year.
+	measure 'Sales PY' = CALCULATE ( [Sales Amount], SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+		formatString: \$#,0
+		displayFolder: Sales\Time
+
+	/// Growth against the same period last year.
+	measure 'Sales YoY %' = DIVIDE ( [Sales Amount] - [Sales PY], [Sales PY] )
+		formatString: #,0.0%;-#,0.0%;#,0.0%
+		displayFolder: Sales\Time
+
+	/// Year to date.
+	measure 'Sales YTD' = TOTALYTD ( [Sales Amount], Calendar[Date] )
+		formatString: \$#,0
+		displayFolder: Sales\Time
+
+	/// Last three months to the latest date in context.
+	measure 'Sales Rolling 3M' = CALCULATE ( [Sales Amount], DATESINPERIOD ( Calendar[Date], MAX ( Calendar[Date] ), -3, MONTH ) )
+		formatString: \$#,0
+		displayFolder: Sales\Time
+
+	/// Days from order to delivery.
+	measure 'Avg Delivery Days' = AVERAGE ( Sales[DeliveryDays] )
+		formatString: #,0.0
+		displayFolder: Operations
+
+	/// Lines delivered within 7 days.
+	measure 'On-time %' = DIVIDE ( CALCULATE ( COUNTROWS ( Sales ), Sales[DeliveryDays] <= 7 ), COUNTROWS ( Sales ) )
+		formatString: #,0.0%;-#,0.0%;#,0.0%
+		displayFolder: Operations
+
+	/// Monthly budget (synthetic: same month last year plus 8%).
+	measure 'Budget' = SUM ( Budget[BudgetAmount] )
+		formatString: \$#,0
+		displayFolder: Finance
+
+	/// Actual minus budget.
+	measure 'Budget Variance' = [Sales Amount] - [Budget]
+		formatString: \$#,0;-\$#,0;\$#,0
+		displayFolder: Finance
+
+	/// Variance over budget.
+	measure 'Budget Variance %' = DIVIDE ( [Budget Variance], [Budget] )
+		formatString: #,0.0%;-#,0.0%;#,0.0%
+		displayFolder: Finance
+
+	refreshPolicy
+		policyType: basic
+		rollingWindowGranularity: year
+		rollingWindowPeriods: 5
+		incrementalGranularity: day
+		incrementalPeriods: 10
+		sourceExpression =
+				let
+				    Source = Sql.Database(SqlEndpoint, Lakehouse),
+				    Data = Source{[Schema = "dbo", Item = "fact_sales"]}[Data],
+				    Filtered = Table.SelectRows(Data, each [OrderDate] >= Date.From(RangeStart) and [OrderDate] < Date.From(RangeEnd))
+				in
+				    Filtered
+
+	column OrderKey
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: OrderKey
+
+	column OrderDate
+		dataType: dateTime
+		isAvailableInMdx: false
+		isHidden
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: OrderDate
+
+	column CustomerKey
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: CustomerKey
+
+	column StoreKey
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: StoreKey
+
+	column ProductKey
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: ProductKey
+
+	column Quantity
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: Quantity
+
+	column SalesAmount
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: SalesAmount
+
+	column CostAmount
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: CostAmount
+
+	column DiscountAmount
+		dataType: decimal
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: DiscountAmount
+
+	column DeliveryDays
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: DeliveryDays
+
+	/// Currency the order was placed in.
+	column Currency
+		dataType: string
+		summarizeBy: none
+		sourceColumn: CurrencyCode
+
+	partition 'Sales' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlEndpoint, Lakehouse),
+				    Data = Source{[Schema = "dbo", Item = "fact_sales"]}[Data],
+				    Filtered = Table.SelectRows(Data, each [OrderDate] >= Date.From(RangeStart) and [OrderDate] < Date.From(RangeEnd))
+				in
+				    Filtered
+
+	annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE","HIDE_FOREIGN_KEYS"]}

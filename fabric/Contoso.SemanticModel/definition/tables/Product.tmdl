@@ -1,0 +1,72 @@
+/// Products.
+table Product
+
+	column ProductKey
+		dataType: int64
+		isKey
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: ProductKey
+
+	/// SKU.
+	column 'Product Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ProductCode
+
+	/// Product name.
+	column 'Product Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ProductName
+
+	/// Brand.
+	column Brand
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Brand
+
+	/// Manufacturer.
+	column Manufacturer
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Manufacturer
+
+	/// Colour.
+	column Color
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Color
+
+	column Category
+		dataType: string
+		isAvailableInMdx: false
+		isHidden
+		summarizeBy: none
+		sourceColumn: Category
+
+	/// Product subcategory.
+	column Subcategory
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Subcategory
+
+	/// Current list price, USD.
+	column 'List Price'
+		dataType: decimal
+		formatString: \$#,0.00
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: ListPrice
+
+	partition 'Product' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlEndpoint, Lakehouse),
+				    Data = Source{[Schema = "dbo", Item = "dim_product"]}[Data]
+				in
+				    Data
+
+	annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["SNOWFLAKE_SCHEMA_ARCHITECTURE","RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE","HIDE_FOREIGN_KEYS"]}
