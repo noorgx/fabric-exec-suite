@@ -1,0 +1,5 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {"type": "SemanticModel", "displayName": "Contoso Exec Suite"},
+  "config": {"version": "2.0", "logicalId": "6c1e9a52-1f0b-4c55-9a43-0d2f5b7e3a11"}
+}
