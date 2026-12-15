@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Environment",
+    "displayName": "env_contoso"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "3c9e1a77-5d24-4f8b-a6e0-2b7d9c4e1f02"
+  }
+}
