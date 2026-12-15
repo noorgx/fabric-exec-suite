@@ -23,6 +23,15 @@ The Europe manager sees $10.2M of 2024 sales for 5 markets; the CEO sees $31.6M 
 | Query speed on 2.3M lines | 19 reference queries through the guardrails: p50 5.7 ms (executive), 11 ms (market manager with RLS), p95 under 30 ms |
 | Tests | 27 unit, 8 Spark (incl. the real 100K run), 20 eval reference queries on real gold |
 
+## Screenshots
+Web app on the local gold tables (`DEMO_MODE=1`). One row-level security rule, three sign-ins.
+
+| CEO: 8 markets, $31.6M | Europe manager: 5 markets, $10.2M | Australia manager: 1 market, $2.2M |
+|---|---|---|
+| ![CEO](docs/screenshots/01-ceo.png) | ![Europe](docs/screenshots/02-europe-manager.png) | ![Australia](docs/screenshots/03-australia-manager.png) |
+
+The embedded Power BI report needs a Fabric workspace; questions need an Anthropic key.
+
 ## How it works
 
 ```
