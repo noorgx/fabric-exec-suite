@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contoso executive suite</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.3/dist/css/tabler.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts@8.10.1/dist/apexcharts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/powerbi-client@2.26.0/dist/powerbi.min.js"></script>
+</head>
+<body>
+<div class="page">
+  <header class="navbar navbar-expand-md d-print-none">
+    <div class="container-xl">
+      <span class="navbar-brand">Contoso executive suite</span>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <select id="demo" class="form-select form-select-sm d-none" style="width:auto" aria-label="Demo identity" onchange="load()">
+          <option value="ceo@contoso.example">CEO (all markets)</option>
+          <option value="manager.europe@contoso.example">Europe manager (DE FR GB IT NL)</option>
+          <option value="manager.us@contoso.example">US manager</option>
+          <option value="manager.au@contoso.example">Australia manager</option>
+        </select>
+        <span class="text-secondary small text-nowrap" id="role"></span>
+      </div>
+    </div>
+  </header>
+  <div class="page-wrapper"><div class="container-xl py-4">
+    <div class="row row-deck row-cards mb-3" id="cards"></div>
+    <div class="row row-cards mb-3">
+      <div class="col-lg-7"><div class="card"><div class="card-header"><h3 class="card-title">Net sales by year</h3></div>
+        <div class="card-body"><div id="years" style="height:280px"></div></div></div></div>
+      <div class="col-lg-5"><div class="card"><div class="card-header"><h3 class="card-title" id="mtitle">Net sales by market</h3></div>
+        <div class="card-body"><div id="markets" style="height:280px"></div></div></div></div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title">Ask a question</h3></div>
+      <div class="card-body">
+        <form class="row g-2" onsubmit="askQ(event)">
+          <div class="col-md-10"><input id="q" class="form-control" placeholder="Which product category grew fastest in Germany last year?"></div>
+          <div class="col-md-2"><button class="btn btn-primary w-100">Ask</button></div>
+        </form>
+        <div id="answer" class="mt-3"></div>
+      </div>
+    </div>
+    <div class="card d-none" id="pbicard"><div class="card-header"><h3 class="card-title">Power BI report</h3></div>
+      <div id="report" style="height:720px"></div></div>
+    <p class="text-secondary small mt-3">Data: SQLBI Contoso V2 sample (MIT). Same row-level security in the report and in questions.</p>
+  </div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const usd = (v) => "$" + Math.round(v).toLocaleString();
+const pct = (v) => (100 * v).toFixed(1) + "%";
+let charts = [];
+let loadSeq = 0;   // a slower, older load must never overwrite a newer one (identity switch while loading)
+function headers() { const d = $("demo"); return d.classList.contains("d-none") ? {} : {"X-Demo-User": d.value}; }
+async function api(path, opts = {}) {
+  const r = await fetch(path, {...opts, headers: {...headers(), "content-type": "application/json", ...(opts.headers || {})}});
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.detail || r.status);
+  return body;
+}
+async function load() {
+  const seq = ++loadSeq;
+  let me;
+  try { me = await api("/api/me"); } catch (e) { $("demo").classList.remove("d-none"); me = await api("/api/me"); }
+  if (seq !== loadSeq) return;
+  $("role").textContent = me.role + (me.markets ? ": " + me.markets.join(" ") : "");
+  const k = await api("/api/kpis");
+  if (seq !== loadSeq) return;
+  const ys = k.years, last = ys[ys.length - 2], prev = ys[ys.length - 3];       // last full year vs the one before
+  $("cards").innerHTML = [["Net sales " + last.year, usd(last.sales), `${pct((last.sales - prev.sales) / prev.sales)} vs ${prev.year}`],
+    ["Gross margin", pct(last.margin_pct), ""], ["Orders", last.orders.toLocaleString(), ""], ["Delivered within 7 days", pct(last.on_time), ""]]
+    .map(([t, v, s]) => `<div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">${t}</div>
+      <div class="h1 mb-0">${v}</div><div class="text-secondary">${s}</div></div></div></div>`).join("");
+  charts.forEach((c) => c.destroy()); charts = [];
+  const yc = new ApexCharts($("years"), {chart: {type: "bar", height: 280, toolbar: {show: false}, animations: {enabled: false}}, series: [{name: "Net sales", data: ys.map((y) => Math.round(y.sales))}],
+    xaxis: {categories: ys.map((y) => y.year)}, yaxis: {labels: {formatter: (v) => "$" + (v / 1e6).toFixed(0) + "M"}}, dataLabels: {enabled: false}, colors: ["#1F6FB2"]});
+  const mc = new ApexCharts($("markets"), {chart: {type: "bar", height: 280, toolbar: {show: false}, animations: {enabled: false}}, plotOptions: {bar: {horizontal: true}},
+    series: [{name: "Net sales", data: k.by_market.map((m) => Math.round(m.sales))}], xaxis: {categories: k.by_market.map((m) => m.market),
+    labels: {formatter: (v) => "$" + (v / 1e6).toFixed(1) + "M"}}, dataLabels: {enabled: false}, colors: ["#2B8A3E"]});
+  yc.render(); mc.render(); charts = [yc, mc];
+  $("mtitle").textContent = `Net sales by market, ${last.year}`;
+  if (me.embedding) {
+    const e = await api("/api/embed");
+    $("pbicard").classList.remove("d-none");
+    powerbi.embed($("report"), {type: "report", id: e.reportId, embedUrl: e.embedUrl, accessToken: e.token, tokenType: 1});
+  }
+}
+async function askQ(ev) {
+  ev.preventDefault();
+  $("answer").innerHTML = '<div class="text-secondary">Thinking...</div>';
+  try {
+    const a = await api("/api/ask", {method: "POST", body: JSON.stringify({question: $("q").value})});
+    if (!a.answerable) { $("answer").innerHTML = `<div class="alert alert-info">${esc(a.explanation)}</div>`; return; }
+    $("answer").innerHTML = `<p>${esc(a.explanation)}</p><pre class="small">${esc(a.sql)}</pre><div class="table-responsive"><table class="table table-sm">
+      <thead><tr>${a.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+      <tbody>${a.rows.slice(0, 50).map((r) => `<tr>${r.map((v) => `<td>${esc(typeof v === "number" ? v.toLocaleString(undefined, {maximumFractionDigits: 2}) : v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  } catch (e) { $("answer").innerHTML = `<div class="alert alert-warning">${esc(e.message)}</div>`; }
+}
+load();
+</script>
+</body>
+</html>
