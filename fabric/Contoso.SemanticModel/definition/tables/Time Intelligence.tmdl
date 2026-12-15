@@ -1,0 +1,29 @@
+/// Time intelligence for any measure: pick a calculation item in a slicer or a matrix column.
+table 'Time Intelligence'
+	calculationGroup
+		precedence: 1
+
+		calculationItem Current = SELECTEDMEASURE ()
+
+		calculationItem PY = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+
+		calculationItem YTD = CALCULATE ( SELECTEDMEASURE (), DATESYTD ( Calendar[Date] ) )
+
+		calculationItem 'YoY %' =
+				VAR Cur = SELECTEDMEASURE ()
+				VAR Prev = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( Calendar[Date] ) )
+				RETURN DIVIDE ( Cur - Prev, Prev )
+			formatStringDefinition = "#,0.0%"
+
+	/// Choose Current, PY, YTD or YoY %.
+	column 'Time Calculation'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Ordinal

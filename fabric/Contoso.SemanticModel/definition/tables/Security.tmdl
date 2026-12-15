@@ -1,0 +1,24 @@
+/// RLS mapping: sign-in to customer markets. Read only by the Market managers role.
+table Security
+	isHidden
+
+	column UserPrincipalName
+		dataType: string
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: UserPrincipalName
+
+	column 'Country Code'
+		dataType: string
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: CountryCode
+
+	partition 'Security' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlEndpoint, Lakehouse),
+				    Data = Source{[Schema = "dbo", Item = "security_country"]}[Data]
+				in
+				    Data
