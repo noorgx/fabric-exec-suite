@@ -4,7 +4,14 @@ from pyspark.sql import SparkSession
 
 
 def local_session(app: str = "contoso-lake", memory: str = "2g") -> SparkSession:
+    import os
+    import sys
+
     from delta import configure_spark_with_delta_pip
+
+    # Python workers must run the driver's interpreter (a runner's system python3 may be a different minor version).
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
     b = (SparkSession.builder.appName(app).master("local[*]")
          .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
