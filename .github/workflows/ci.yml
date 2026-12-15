@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - run: uv venv --python 3.12 && uv pip install -e ".[app,dev]"
+      - run: .venv/bin/ruff check src tests scripts
+      - name: Unit tests (guardrails, RLS, app, embed, parity logic)
+        run: .venv/bin/pytest -q tests/unit
+      - name: Report JSON vs Microsoft schemas; visual fields vs semantic model; pipeline references
+        run: .venv/bin/python scripts/validate_fabric.py
+
+  semantic-model:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tabular Editor 2 Best Practice Analyzer (Microsoft rules), fail on warnings and errors
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/TabularEditor/TabularEditor/releases/download/2.29.0/TabularEditor.Portable.zip -OutFile te.zip
+          Expand-Archive te.zip -DestinationPath te
+          Invoke-WebRequest https://raw.githubusercontent.com/microsoft/Analysis-Services/master/BestPracticeRules/BPARules.json -OutFile BPARules.json
+          $p = Start-Process -FilePath te\TabularEditor.exe -ArgumentList '"fabric\Contoso.SemanticModel\definition"', '-A', 'BPARules.json', '-V' -NoNewWindow -Wait -PassThru -RedirectStandardOutput bpa.txt
+          Get-Content bpa.txt
+          $issues = Select-String -Path bpa.txt -Pattern 'task.logissue type=(warning|error)'
+          if ($p.ExitCode -ne 0 -or $issues) { Write-Error "BPA: $($issues.Count) warnings/errors, exit $($p.ExitCode)"; exit 1 }
+
+  lakehouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - uses: astral-sh/setup-uv@v7
+      - run: uv venv --python 3.12 && uv pip install -e ".[lake,app,dev]"
+      - uses: actions/cache@v4
+        with: {path: data/landing, key: contoso-csv-100k-v1}
+      - run: .venv/bin/python scripts/get_data.py --size 100k
+      - name: Bronze -> silver -> gold on 100K orders (same code as the Fabric notebooks)
+        run: .venv/bin/python -m contoso_lake.run_local --size 100k
+      - name: Spark tests (rules, quarantine, double delivery, no PII in gold, budget, RLS mapping, reference values)
+        run: .venv/bin/pytest -q -m spark tests/spark
+      - name: Text-to-SQL reference queries pass the guardrails on real gold data
+        run: .venv/bin/pytest -q tests/eval
+      - uses: actions/upload-artifact@v4
+        with: {name: reference-values, path: data/reference.json}

@@ -1,0 +1,36 @@
+name: deploy
+
+# Manual: publish fabric/ to a Fabric workspace, then check DAX against the SQL reference values and RLS.
+# Needs repository secrets AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, FABRIC_WORKSPACE_ID_<ENV>,
+# PBI_DATASET_ID_<ENV>, CONTOSO_EXTRACT_CONNECTION_ID_<ENV> (not set in this showcase repo).
+on:
+  workflow_dispatch:
+    inputs:
+      environment: {type: choice, options: [DEV, PROD], default: DEV}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      CONTOSO_EXTRACT_CONNECTION_ID_DEV: ${{ secrets.CONTOSO_EXTRACT_CONNECTION_ID_DEV }}
+      CONTOSO_EXTRACT_CONNECTION_ID_PROD: ${{ secrets.CONTOSO_EXTRACT_CONNECTION_ID_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - run: uv venv --python 3.12 && uv pip install -e ".[app,deploy]" azure-identity
+      - name: Publish with fabric-cicd
+        run: .venv/bin/python deploy/deploy.py --environment ${{ inputs.environment }} --workspace-id ${{ secrets[format('FABRIC_WORKSPACE_ID_{0}', inputs.environment)] }}
+      - uses: dawidd6/action-download-artifact@v6
+        with: {workflow: ci.yml, name: reference-values, path: data}
+      - name: DAX vs SQL parity and RLS check (after the pipeline has run and the model refreshed)
+        env:
+          PBI_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          PBI_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          PBI_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          PBI_WORKSPACE_ID: ${{ secrets[format('FABRIC_WORKSPACE_ID_{0}', inputs.environment)] }}
+          PBI_DATASET_ID: ${{ secrets[format('PBI_DATASET_ID_{0}', inputs.environment)] }}
+        run: .venv/bin/python scripts/parity_check.py
