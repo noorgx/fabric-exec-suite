@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Contoso Exec Suite"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2e7a4c90-3b1d-4f6e-8c5a-1d9b0e7f4a06"
+  }
+}

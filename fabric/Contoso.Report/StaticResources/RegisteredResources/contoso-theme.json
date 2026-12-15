@@ -1,0 +1,19 @@
+{
+  "name": "Contoso exec",
+  "dataColors": [
+    "#1F6FB2",
+    "#2B8A3E",
+    "#E8590C",
+    "#7048E8",
+    "#868E96",
+    "#C92A2A",
+    "#0B7285",
+    "#5C940D"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#212529",
+  "tableAccent": "#1F6FB2",
+  "good": "#2B8A3E",
+  "bad": "#C92A2A",
+  "neutral": "#868E96"
+}
