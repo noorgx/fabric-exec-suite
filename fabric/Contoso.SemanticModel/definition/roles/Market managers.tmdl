@@ -1,0 +1,11 @@
+/// Each manager sees only the customer markets mapped to their sign-in in Security.
+/// The filter on Market flows to Customer -> Sales and to Budget.
+role 'Market managers'
+	modelPermission: read
+
+	tablePermission Market =
+			Market[Country Code]
+			    IN CALCULATETABLE (
+			        VALUES ( Security[Country Code] ),
+			        Security[UserPrincipalName] = USERPRINCIPALNAME ()
+			    )

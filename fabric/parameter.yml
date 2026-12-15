@@ -1,0 +1,24 @@
+# fabric-cicd: values that differ per workspace. Item logical ids (from .platform files) are swapped for deployed ids automatically.
+find_replace:
+  # Semantic model -> the Lakehouse SQL analytics endpoint of the workspace being deployed to
+  - find_value: "contoso.datawarehouse.fabric.microsoft.com"
+    replace_value:
+      DEV: "$items.Lakehouse.lh_contoso.sqlendpoint"
+      PROD: "$items.Lakehouse.lh_contoso.sqlendpoint"
+    item_type: "SemanticModel"
+  # Notebooks and pipeline: workspace id placeholder
+  - find_value: "00000000-0000-0000-0000-000000000000"
+    replace_value:
+      DEV: "$workspace.id"
+      PROD: "$workspace.id"
+  # Data Factory connection to the extract source (created once per workspace by an admin)
+  - find_value: "11111111-2222-3333-4444-555555555555"
+    replace_value:
+      DEV: "$ENV:CONTOSO_EXTRACT_CONNECTION_ID_DEV"
+      PROD: "$ENV:CONTOSO_EXTRACT_CONNECTION_ID_PROD"
+    item_type: "DataPipeline"
+  - find_value: "data-alerts@contoso.example"
+    replace_value:
+      DEV: "data-alerts-dev@contoso.example"
+      PROD: "data-alerts@contoso.example"
+    item_type: "DataPipeline"

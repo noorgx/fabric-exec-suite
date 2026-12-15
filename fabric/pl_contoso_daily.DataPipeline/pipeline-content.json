@@ -1,0 +1,149 @@
+{
+  "properties": {
+    "description": "Daily 05:00 UTC: copy Contoso CSV extract -> bronze -> silver -> gold -> refresh the semantic model (incremental).",
+    "activities": [
+      {
+        "name": "Copy extract to landing",
+        "type": "Copy",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 300
+        },
+        "typeProperties": {
+          "source": {
+            "type": "DelimitedTextSource",
+            "storeSettings": {
+              "type": "HttpReadSettings",
+              "requestMethod": "GET"
+            },
+            "formatSettings": {
+              "type": "DelimitedTextReadSettings"
+            }
+          },
+          "sink": {
+            "type": "DelimitedTextSink",
+            "storeSettings": {
+              "type": "LakehouseWriteSettings"
+            },
+            "formatSettings": {
+              "type": "DelimitedTextWriteSettings",
+              "fileExtension": ".csv"
+            }
+          }
+        },
+        "externalReferences": {
+          "connection": "11111111-2222-3333-4444-555555555555"
+        }
+      },
+      {
+        "name": "Bronze",
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "51b0e0aa-7c3d-4e1f-8a2b-9c0d1e2f3a01",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120
+        },
+        "dependsOn": [
+          {
+            "activity": "Copy extract to landing",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Silver",
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "51b0e0aa-7c3d-4e1f-8a2b-9c0d1e2f3a02",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120
+        },
+        "dependsOn": [
+          {
+            "activity": "Bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Gold",
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "51b0e0aa-7c3d-4e1f-8a2b-9c0d1e2f3a03",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120
+        },
+        "dependsOn": [
+          {
+            "activity": "Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Refresh semantic model",
+        "type": "PBISemanticModelRefresh",
+        "dependsOn": [
+          {
+            "activity": "Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "method": "post",
+          "groupId": "00000000-0000-0000-0000-000000000000",
+          "datasetId": "6c1e9a52-1f0b-4c55-9a43-0d2f5b7e3a11",
+          "commitMode": "Transactional",
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 1
+        }
+      },
+      {
+        "name": "Alert on failure",
+        "type": "Office365Outlook",
+        "dependsOn": [
+          {
+            "activity": "Gold",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "inputs": {
+            "body": {
+              "To": "data-alerts@contoso.example",
+              "Subject": "Contoso pipeline failed",
+              "Body": "@{pipeline().RunId} failed at @{utcNow()}"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

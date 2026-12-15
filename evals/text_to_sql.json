@@ -1,0 +1,102 @@
+[
+ {
+  "id": 1,
+  "question": "What were total net sales in 2023?",
+  "gold_sql": "select sum(SalesAmount) as sales from fact_sales where OrderYear = 2023"
+ },
+ {
+  "id": 2,
+  "question": "Gross margin percentage in 2023?",
+  "gold_sql": "select sum(SalesAmount - CostAmount) / sum(SalesAmount) as margin_pct from fact_sales where OrderYear = 2023"
+ },
+ {
+  "id": 3,
+  "question": "How many orders were placed in 2022?",
+  "gold_sql": "select count(distinct OrderKey) as orders from fact_sales where OrderYear = 2022"
+ },
+ {
+  "id": 4,
+  "question": "Net sales by customer market in 2023, largest first",
+  "gold_sql": "select c.Country, sum(f.SalesAmount) as sales from fact_sales f join dim_customer c on c.CustomerKey = f.CustomerKey where f.OrderYear = 2023 group by 1 order by 2 desc"
+ },
+ {
+  "id": 5,
+  "question": "Top 5 products by net sales in 2023",
+  "gold_sql": "select p.ProductName, sum(f.SalesAmount) as sales from fact_sales f join dim_product p on p.ProductKey = f.ProductKey where f.OrderYear = 2023 group by 1 order by 2 desc limit 5"
+ },
+ {
+  "id": 6,
+  "question": "Net sales by category in 2023",
+  "gold_sql": "select p.Category, sum(f.SalesAmount) as sales from fact_sales f join dim_product p on p.ProductKey = f.ProductKey where f.OrderYear = 2023 group by 1 order by 2 desc"
+ },
+ {
+  "id": 7,
+  "question": "Average order value in 2023",
+  "gold_sql": "select sum(SalesAmount) / count(distinct OrderKey) as aov from fact_sales where OrderYear = 2023"
+ },
+ {
+  "id": 8,
+  "question": "Monthly net sales in 2023",
+  "gold_sql": "select month(OrderDate) as month, sum(SalesAmount) as sales from fact_sales where OrderYear = 2023 group by 1 order by 1"
+ },
+ {
+  "id": 9,
+  "question": "Year over year sales growth for 2023",
+  "gold_sql": "select (sum(case when OrderYear = 2023 then SalesAmount end) - sum(case when OrderYear = 2022 then SalesAmount end)) / sum(case when OrderYear = 2022 then SalesAmount end) as yoy from fact_sales"
+ },
+ {
+  "id": 10,
+  "question": "Share of sales made online in 2023",
+  "gold_sql": "select sum(case when s.IsOnline then f.SalesAmount else 0 end) / sum(f.SalesAmount) as online_share from fact_sales f join dim_store s on s.StoreKey = f.StoreKey where f.OrderYear = 2023"
+ },
+ {
+  "id": 11,
+  "question": "Average delivery days by year",
+  "gold_sql": "select OrderYear, avg(DeliveryDays) as avg_days from fact_sales group by 1 order by 1"
+ },
+ {
+  "id": 12,
+  "question": "Percentage of lines delivered within 7 days in 2023",
+  "gold_sql": "select avg(case when DeliveryDays <= 7 then 1.0 else 0.0 end) as on_time from fact_sales where OrderYear = 2023"
+ },
+ {
+  "id": 13,
+  "question": "Which brand had the highest margin in 2023?",
+  "gold_sql": "select p.Brand, sum(f.SalesAmount - f.CostAmount) as margin from fact_sales f join dim_product p on p.ProductKey = f.ProductKey where f.OrderYear = 2023 group by 1 order by 2 desc limit 1"
+ },
+ {
+  "id": 14,
+  "question": "Net sales versus budget by market for 2023",
+  "gold_sql": "with a as (select c.CountryCode as m, sum(f.SalesAmount) as actual from fact_sales f join dim_customer c on c.CustomerKey = f.CustomerKey where f.OrderYear = 2023 group by 1), b as (select MarketCode as m, sum(BudgetAmount) as budget from fact_budget where year(MonthStart) = 2023 group by 1) select a.m, actual, budget, actual - budget as variance from a join b on a.m = b.m order by 1"
+ },
+ {
+  "id": 15,
+  "question": "Which age band spends the most?",
+  "gold_sql": "select c.AgeBand, sum(f.SalesAmount) as sales from fact_sales f join dim_customer c on c.CustomerKey = f.CustomerKey group by 1 order by 2 desc limit 1"
+ },
+ {
+  "id": 16,
+  "question": "Number of distinct customers who bought in 2023",
+  "gold_sql": "select count(distinct CustomerKey) as customers from fact_sales where OrderYear = 2023"
+ },
+ {
+  "id": 17,
+  "question": "Total discount given in 2023",
+  "gold_sql": "select sum(DiscountAmount) as discount from fact_sales where OrderYear = 2023"
+ },
+ {
+  "id": 18,
+  "question": "Net sales by currency in 2023",
+  "gold_sql": "select CurrencyCode, sum(SalesAmount) as sales from fact_sales where OrderYear = 2023 group by 1 order by 2 desc"
+ },
+ {
+  "id": 19,
+  "question": "Units sold by subcategory in Germany in 2023, top 3",
+  "gold_sql": "select p.Subcategory, sum(f.Quantity) as units from fact_sales f join dim_product p on p.ProductKey = f.ProductKey join dim_customer c on c.CustomerKey = f.CustomerKey where c.CountryCode = 'DE' and f.OrderYear = 2023 group by 1 order by 2 desc limit 3"
+ },
+ {
+  "id": 20,
+  "question": "What is the weather in Seattle?",
+  "gold_sql": ""
+ }
+]

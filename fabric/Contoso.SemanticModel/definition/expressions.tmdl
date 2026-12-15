@@ -1,0 +1,11 @@
+/// Fabric Lakehouse SQL analytics endpoint host (set per stage by fabric-cicd parameter.yml)
+expression SqlEndpoint = "contoso.datawarehouse.fabric.microsoft.com" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+/// Lakehouse (SQL database) name
+expression Lakehouse = "lh_contoso" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+/// Incremental refresh window start (managed by the service after publish)
+expression RangeStart = #datetime(2020, 1, 1, 0, 0, 0) meta [IsParameterQuery=true, Type="DateTime", IsParameterQueryRequired=true]
+
+/// Incremental refresh window end
+expression RangeEnd = #datetime(2026, 1, 1, 0, 0, 0) meta [IsParameterQuery=true, Type="DateTime", IsParameterQueryRequired=true]

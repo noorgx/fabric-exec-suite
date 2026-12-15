@@ -1,0 +1,67 @@
+/// Stores.
+table Store
+
+	column StoreKey
+		dataType: int64
+		isKey
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: StoreKey
+
+	/// Store, or Online.
+	column 'Store Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: StoreName
+
+	/// Store country (Online for web orders).
+	column Country
+		dataType: string
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: Country
+
+	/// Store state.
+	column State
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State
+
+	/// Opening date.
+	column 'Open Date'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: OpenDate
+
+	/// Closing date, blank if open.
+	column 'Close Date'
+		dataType: dateTime
+		formatString: Short Date
+		summarizeBy: none
+		sourceColumn: CloseDate
+
+	/// Selling area.
+	column 'Square Meters'
+		dataType: int64
+		formatString: #,0
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: SquareMeters
+
+	/// True for the web store.
+	column 'Is Online'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: IsOnline
+
+	partition 'Store' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlEndpoint, Lakehouse),
+				    Data = Source{[Schema = "dbo", Item = "dim_store"]}[Data]
+				in
+				    Data

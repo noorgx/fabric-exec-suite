@@ -1,0 +1,61 @@
+/// Customers without personal data: names, addresses and birthdays stop at the silver layer.
+table Customer
+
+	column CustomerKey
+		dataType: int64
+		isKey
+		isHidden
+		isAvailableInMdx: false
+		summarizeBy: none
+		sourceColumn: CustomerKey
+
+	/// Customer city.
+	column City
+		dataType: string
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: City
+
+	/// Customer state or province.
+	column State
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State
+
+	column 'Country Code'
+		dataType: string
+		isAvailableInMdx: false
+		isHidden
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: CountryCode
+
+	/// As recorded.
+	column Gender
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Gender
+
+	/// As recorded.
+	column Occupation
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Occupation
+
+	/// 18-24, 25-34, 35-49, 50-64, 65+.
+	column 'Age Band'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: AgeBand
+
+	partition 'Customer' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlEndpoint, Lakehouse),
+				    Data = Source{[Schema = "dbo", Item = "dim_customer"]}[Data]
+				in
+				    Data
+
+	annotation BestPracticeAnalyzer_IgnoreRules = {"RuleIDs":["SNOWFLAKE_SCHEMA_ARCHITECTURE","RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE","HIDE_FOREIGN_KEYS"]}
