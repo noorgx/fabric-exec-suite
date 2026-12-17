@@ -54,11 +54,24 @@ Data Factory pipeline (daily 05:00 UTC)
 Web app on the local gold tables (`DEMO_MODE=1`). One row-level security rule, three sign-ins. The embedded Power BI report needs a Fabric workspace; questions need an Anthropic key.
 
 <!-- gallery:screenshots:start -->
+3 screenshots from local runs (showcase, not client data).
+
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/01-ceo.png"><img src="docs/screenshots/01-ceo.png" alt="CEO: 8 markets, $31.6M of 2024 sales"></a><br><sub>CEO: 8 markets, $31.6M of 2024 sales</sub></td><td width="50%" valign="top"><a href="docs/screenshots/02-europe-manager.png"><img src="docs/screenshots/02-europe-manager.png" alt="Europe manager: 5 markets, $10.2M, same row-level security rule"></a><br><sub>Europe manager: 5 markets, $10.2M, same row-level security rule</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/03-australia-manager.png"><img src="docs/screenshots/03-australia-manager.png" alt="Australia manager: 1 market, $2.2M"></a><br><sub>Australia manager: 1 market, $2.2M</sub></td></tr>
+</table>
 <!-- gallery:screenshots:end -->
 
 ## Architecture
 
 <!-- gallery:architecture:start -->
+Nine draw.io diagrams; source in `docs/diagrams/architecture.drawio`. Click for full size.
+
+<table>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/1-context.png"><img src="docs/diagrams/1-context.png" alt="1. System context"></a><br><sub>1. System context</sub></td><td width="33%" valign="top"><a href="docs/diagrams/2-containers.png"><img src="docs/diagrams/2-containers.png" alt="2. Containers"></a><br><sub>2. Containers</sub></td><td width="33%" valign="top"><a href="docs/diagrams/3-deployment.png"><img src="docs/diagrams/3-deployment.png" alt="3. Deployment"></a><br><sub>3. Deployment</sub></td></tr>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/4-data-flow.png"><img src="docs/diagrams/4-data-flow.png" alt="4. Data flow"></a><br><sub>4. Data flow</sub></td><td width="33%" valign="top"><a href="docs/diagrams/5-sequence.png"><img src="docs/diagrams/5-sequence.png" alt="5. Sequence"></a><br><sub>5. Sequence</sub></td><td width="33%" valign="top"><a href="docs/diagrams/6-use-cases.png"><img src="docs/diagrams/6-use-cases.png" alt="6. Use cases"></a><br><sub>6. Use cases</sub></td></tr>
+<tr><td width="33%" valign="top"><a href="docs/diagrams/7-modules.png"><img src="docs/diagrams/7-modules.png" alt="7. Modules"></a><br><sub>7. Modules</sub></td><td width="33%" valign="top"><a href="docs/diagrams/8-data-model.png"><img src="docs/diagrams/8-data-model.png" alt="8. ERD"></a><br><sub>8. ERD</sub></td><td width="33%" valign="top"><a href="docs/diagrams/9-state-machines.png"><img src="docs/diagrams/9-state-machines.png" alt="9. State machine"></a><br><sub>9. State machine</sub></td></tr>
+</table>
 <!-- gallery:architecture:end -->
 
 ## Run it
@@ -97,6 +110,12 @@ Cost (list prices, estimate):
 ## Decisions
 
 <!-- gallery:decisions:start -->
+- [1. Every Fabric item is source code in Git](docs/adr/0001-everything-in-git.md)
+- [2. Medallion layers with quarantine, not silent drops](docs/adr/0002-medallion-and-quality.md)
+- [3. Import semantic model with incremental refresh, RLS and a calculation group](docs/adr/0003-semantic-model.md)
+- [4. SQL reference values to check DAX after every deployment](docs/adr/0004-sql-truth-for-dax.md)
+- [5. Text-to-SQL: the model writes SQL, a parser decides what runs](docs/adr/0005-text-to-sql-guardrails.md)
+- [6. Power BI Embedded "app owns data" with the user's identity](docs/adr/0006-embedding.md)
 <!-- gallery:decisions:end -->
 
 ## Limits
