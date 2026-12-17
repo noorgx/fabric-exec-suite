@@ -1,11 +1,12 @@
 # Contoso Executive Suite on Microsoft Fabric
 
-Showcase project (not client work). Executive, finance and operations reporting on Microsoft Fabric: Lakehouse
-notebooks (bronze, silver, gold), a Power BI semantic model with row-level security and incremental refresh, a
-three-page report, Git-based deployment with fabric-cicd, a web app that embeds the report and answers plain-English
-questions with guarded text-to-SQL. Data: SQLBI's Contoso V2 sample (MIT), a standard Power BI benchmark dataset.
+Showcase project (not client work). Executive, finance and operations reporting on Microsoft Fabric. Data: SQLBI's Contoso V2 sample (MIT), a standard Power BI benchmark dataset.
 
-Fabric (Lakehouse, Data Factory, Spark 4) · Power BI (TMDL, PBIR, DAX, RLS) · fabric-cicd · PySpark + Delta · DuckDB · FastAPI · Claude
+- **Lakehouse:** notebooks in bronze, silver and gold layers.
+- **Power BI:** a semantic model with row-level security and incremental refresh, and a three-page report.
+- **Deployment:** Git-based, with fabric-cicd.
+- **Web app:** embeds the report and answers plain-English questions with guarded text-to-SQL.
+- **Stack:** Fabric (Lakehouse, Data Factory, Spark 4), Power BI (TMDL, PBIR, DAX, RLS), fabric-cicd, PySpark + Delta, DuckDB, FastAPI, Claude.
 
 ![Web app, signed in as the Europe market manager](docs/exec-app.png)
 
@@ -23,14 +24,9 @@ The Europe manager sees $10.2M of 2024 sales for 5 markets; the CEO sees $31.6M 
 | Query speed on 2.3M lines | 19 reference queries through the guardrails: p50 5.7 ms (executive), 11 ms (market manager with RLS), p95 under 30 ms |
 | Tests | 27 unit, 8 Spark (incl. the real 100K run), 20 eval reference queries on real gold |
 
-## Screenshots
-Web app on the local gold tables (`DEMO_MODE=1`). One row-level security rule, three sign-ins.
+## What testing found
 
-| CEO: 8 markets, $31.6M | Europe manager: 5 markets, $10.2M | Australia manager: 1 market, $2.2M |
-|---|---|---|
-| ![CEO](docs/screenshots/01-ceo.png) | ![Europe](docs/screenshots/02-europe-manager.png) | ![Australia](docs/screenshots/03-australia-manager.png) |
-
-The embedded Power BI report needs a Fabric workspace; questions need an Anthropic key.
+Not recorded for this project beyond the numbers above.
 
 ## How it works
 
@@ -53,6 +49,18 @@ Data Factory pipeline (daily 05:00 UTC)
   decides what runs; RLS by filtered CTEs; DuckDB with file access off locally, T-SQL against the SQL endpoint in Fabric.
 - **Embedding** ([ADR 6](docs/adr/0006-embedding.md)): service principal + GenerateToken with the user's identity and role.
 
+## Screenshots
+
+Web app on the local gold tables (`DEMO_MODE=1`). One row-level security rule, three sign-ins. The embedded Power BI report needs a Fabric workspace; questions need an Anthropic key.
+
+<!-- gallery:screenshots:start -->
+<!-- gallery:screenshots:end -->
+
+## Architecture
+
+<!-- gallery:architecture:start -->
+<!-- gallery:architecture:end -->
+
 ## Run it
 
 ```bash
@@ -66,10 +74,9 @@ DEMO_MODE=1 uvicorn exec_app.main:app --port 8091                   # http://loc
 
 Questions need `ANTHROPIC_API_KEY`; embedding needs `PBI_TENANT_ID, PBI_CLIENT_ID, PBI_CLIENT_SECRET, PBI_WORKSPACE_ID, PBI_REPORT_ID`.
 
-## Deploy to Fabric (not run here)
+## Cloud version
 
-`.github/workflows/deploy.yml` (manual): builds the wheel into the Environment, publishes all items with fabric-cicd,
-then runs the DAX parity and RLS check. Needs:
+Deploy to Fabric (not run here). `.github/workflows/deploy.yml` (manual): builds the wheel into the Environment, publishes all items with fabric-cicd, then runs the DAX parity and RLS check. Needs:
 
 | Needs | For |
 |---|---|
@@ -78,7 +85,7 @@ then runs the DAX parity and RLS check. Needs:
 | Data Factory connection to the extract source | the copy activity |
 | Entra groups for Executives and Market managers | role membership |
 
-## Cost (list prices, estimate)
+Cost (list prices, estimate):
 
 | Item | Monthly |
 |---|---|
@@ -87,8 +94,12 @@ then runs the DAX parity and RLS check. Needs:
 | Claude questions (Opus 5.5, ~2k tokens in, 300 out) | ~$0.014 per question |
 | Web app (small container) | ~$15 |
 
-## Docs
+## Decisions
 
-- Diagrams: [docs/diagrams/architecture.drawio](docs/diagrams/architecture.drawio), 9 pages (context, containers,
-  deployment, data flow, sequence with failure paths, use cases, modules, ERD, state machines).
-- ADRs: [docs/adr](docs/adr).
+<!-- gallery:decisions:start -->
+<!-- gallery:decisions:end -->
+
+## Limits
+
+- Not deployed to Fabric: needs a capacity, an Entra app and workspaces (table above).
+- The embedded Power BI report needs a Fabric workspace; questions need an Anthropic key.
