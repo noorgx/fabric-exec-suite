@@ -1,3 +1,5 @@
 01-ceo.png: "CEO: 8 markets, $31.6M of 2024 sales"
 02-europe-manager.png: "Europe manager: 5 markets, $10.2M, same row-level security rule"
 03-australia-manager.png: "Australia manager: 1 market, $2.2M"
+04-sql-guardrails.png: "SQL guardrails: 6 attack queries refused; the same query returns each manager only their market (2.3M lines, 5 to 7 ms)"
+05-tests.png: "47 tests pass (27 unit, 20 eval); 25 report JSON files and 32 field references valid"

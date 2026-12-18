@@ -54,11 +54,12 @@ Data Factory pipeline (daily 05:00 UTC)
 Web app on the local gold tables (`DEMO_MODE=1`). One row-level security rule, three sign-ins. The embedded Power BI report needs a Fabric workspace; questions need an Anthropic key.
 
 <!-- gallery:screenshots:start -->
-3 screenshots from local runs (showcase, not client data).
+5 screenshots from local runs (showcase, not client data).
 
 <table>
 <tr><td width="50%" valign="top"><a href="docs/screenshots/01-ceo.png"><img src="docs/screenshots/01-ceo.png" alt="CEO: 8 markets, $31.6M of 2024 sales"></a><br><sub>CEO: 8 markets, $31.6M of 2024 sales</sub></td><td width="50%" valign="top"><a href="docs/screenshots/02-europe-manager.png"><img src="docs/screenshots/02-europe-manager.png" alt="Europe manager: 5 markets, $10.2M, same row-level security rule"></a><br><sub>Europe manager: 5 markets, $10.2M, same row-level security rule</sub></td></tr>
-<tr><td width="50%" valign="top"><a href="docs/screenshots/03-australia-manager.png"><img src="docs/screenshots/03-australia-manager.png" alt="Australia manager: 1 market, $2.2M"></a><br><sub>Australia manager: 1 market, $2.2M</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/03-australia-manager.png"><img src="docs/screenshots/03-australia-manager.png" alt="Australia manager: 1 market, $2.2M"></a><br><sub>Australia manager: 1 market, $2.2M</sub></td><td width="50%" valign="top"><a href="docs/screenshots/04-sql-guardrails.png"><img src="docs/screenshots/04-sql-guardrails.png" alt="SQL guardrails: 6 attack queries refused; the same query returns each manager only their market (2.3M lines, 5 to 7 ms)"></a><br><sub>SQL guardrails: 6 attack queries refused; the same query returns each manager only their market (2.3M lines, 5 to 7 ms)</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/05-tests.png"><img src="docs/screenshots/05-tests.png" alt="47 tests pass (27 unit, 20 eval); 25 report JSON files and 32 field references valid"></a><br><sub>47 tests pass (27 unit, 20 eval); 25 report JSON files and 32 field references valid</sub></td></tr>
 </table>
 <!-- gallery:screenshots:end -->
 
@@ -82,6 +83,7 @@ python scripts/get_data.py --size 100k                              # SQLBI Cont
 python -m contoso_lake.run_local --size 100k                        # bronze, silver, gold, reference.json, gold Parquet
 pytest tests/unit && pytest -m spark tests/spark && pytest tests/eval
 python scripts/validate_fabric.py                                   # report schemas + field references
+PYTHONPATH=src python scripts/guard_demo.py                         # guardrails + RLS on gold
 DEMO_MODE=1 uvicorn exec_app.main:app --port 8091                   # http://localhost:8091
 ```
 
